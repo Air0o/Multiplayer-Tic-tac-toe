@@ -1,8 +1,29 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from .Move import Move
+import logging
+import time
 
 app = FastAPI()
+
+logger = logging.getLogger("uvicorn")
+
+request_count = 0
+start_time = time.monotonic()
+
+@app.middleware("http")
+async def log_request_rate(request: Request, call_next):
+    global request_count, start_time
+    
+    request_count+=1
+    
+    now = time.monotonic()
+    if now - start_time >= 15:
+        logger.info(f"{request_count*4} req/min")
+        request_count = 0
+        start_time = now
+
+    return await call_next(request)
 
 allowed_origins = ["http://localhost:80"]
 app.add_middleware(
