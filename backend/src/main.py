@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from .Move import Move
+from .gameLogic import GameLogic, GameWonError
 import logging
 import time
 
@@ -34,66 +35,75 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-currentPlayer = "X"
+currentPlayerId = 0
+players = []
 
-board = [[" ", " ", " "],
-         [" ", " ", " "],
-         [" ", " ", " "]]
+currentGameId = 0
+games = {}
 
-won = False
+@app.get("/api/games/{gameId}/board", status_code=status.HTTP_200_OK)
+def getBoard(gameId: int):
+    return games[gameId].get_board()
 
-def checkWon():
-    for row in board:
-        if row[0] != " " and row[0] == row[1] == row[2]:
-            return True
+@app.get("/api/games/{gameId}/turn", status_code=status.HTTP_200_OK)
+def getTurn(gameId: int):
+    return games[gameId].get_player()
 
-    for column in range(3):
-        if board[0][column] != " " and board[0][column] == board[1][column] == board[2][column]:
-            return True
+@app.get("/api/games/{gameId}/finished", status_code=status.HTTP_200_OK)
+def getWon(gameId: int):
+    return games[gameId].get_won()
 
-    if board[0][0] != " " and board[0][0] == board[1][1] == board[2][2]:
-        return True
-
-    if board[0][2] != " " and board[0][2] == board[1][1] == board[2][0]:
-        return True
-
-    return False
-
-@app.get("/api/board", status_code=status.HTTP_200_OK)
-def getBoard():
-    return board
-
-@app.get("/api/player", status_code=status.HTTP_200_OK)
-def getPlayer():
-    return currentPlayer
-
-@app.get("/api/game/finished", status_code=status.HTTP_200_OK)
-def getWon():
-    return won
-
-@app.post("/api/board/move", status_code=status.HTTP_200_OK)
-def doMove(move: Move):
-    global currentPlayer, won
-
-    x = move.x
-    y = move.y
-
-    if won:
+@app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
+def doMove(gameId: int, move: Move):
+    try:
+        games[gameId].make_move(move.x, move.y)
+    except GameWonError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The game has already been won")
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
 
-    if board[y][x] != " ":
-        return
+@app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
+def reset(gameId: int):
+    global games
+    games[gameId].reset()
+    
+    
+@app.get("/api/games")
+def getGamesList():
+    global games
+    
+    return list(games.keys())
 
-    board[y][x] = currentPlayer
-    won = checkWon()
-    if not won:
-        currentPlayer = "O" if currentPlayer == "X" else "X"
 
-@app.delete("/api/reset", status_code=status.HTTP_200_OK)
-def reset():
-    global board, currentPlayer, won
-    board = [[" ", " ", " "],
-         [" ", " ", " "],
-         [" ", " ", " "]]
-    currentPlayer = "X"
-    won = False
+@app.post("/api/games")
+def createGame():
+    global currentGameId, games
+    
+    currentGameId += 1
+    
+    games[currentGameId] = GameLogic()
+    return currentGameId
+    
+@app.post("/api/games/{gameId}/join")
+def joinGame(gameId: int):
+    return gameId
+    
+@app.get("/api/player/auth")
+def getPlayerId():
+    global currentPlayerId
+    
+    currentPlayerId += 1
+    players.append(currentPlayerId)
+    return currentPlayerId
+
+@app.post("/api/games/{gameId}/leave")
+def leaveGame(gameId: int):
+    return gameId
+
+@app.get("/api/reset")
+def resetBackendServer():
+    global games, players, currentPlayerId, currentGameId
+    games = {}
+    players = []
+    currentGameId = 0
+    currentPlayerId = 0

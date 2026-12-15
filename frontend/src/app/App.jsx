@@ -1,115 +1,70 @@
 import './App.css'
-import { useEffect, useState } from 'react'
-import Board from '../components/Board'
+import { useEffect, useRef, useState } from 'react'
+import GamePage from '../components/game/GamePage'
+import MenuPage from '../components/menu/MenuPage'
 
 function App() {
-  const [player, setPlayer] = useState('')
-  const [board, setBoard] = useState([
-    [' ', ' ', ' '],
-    [' ', ' ', ' '],
-    [' ', ' ', ' '],
-  ])
+  const [playerId, setPlayerId] = useState(null)
+  const [gameId, setGameId] = useState(null)
   const [response, setResponse] = useState('')
-  const [finished, setFinished] = useState(false)
-
-  const getBoard = async () => {
-    try {
-      const result = await fetch("/api/board")
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
-
-      setBoard(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const getPlayer = async () => {
-    try {
-      const result = await fetch("/api/player")
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
-
-      setPlayer(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const getFinished = async () =>{
-    try {
-      const result = await fetch("/api/game/finished")
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
-
-      setFinished(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const fetchAllData = () =>{
-    getBoard();
-    getPlayer();
-    getFinished();
-  }
+  const playerAuthStarted = useRef(false)
 
   useEffect(() => {
-    fetchAllData()
+    if (playerAuthStarted.current) return
+    playerAuthStarted.current = true
 
-    window.setInterval(()=>{
-    fetchAllData()}, 1000)
+    const getPlayerId = async () => {
+      try {
+        const result = await fetch("/api/player/auth")
+        if (!result.ok) {
+          throw new Error(`Request failed: ${result.status}`)
+        }
+
+        setPlayerId(await result.json())
+      } catch (error) {
+        setResponse(error instanceof Error ? error.message : "Request failed")
+      }
+    }
+
+    getPlayerId()
   }, [])
 
-  const doMove = async (coords) => {
-    
+
+  const joinGame = async (gameId) => {
     try {
-      const result = await fetch("/api/board/move", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          x: coords[1],
-          y: coords[0]
-        })
-      })
+      const result = await fetch(`/api/games/${gameId}/join`, { method: "POST" })
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
       }
 
-      fetchAllData()
+      setGameId(await result.json())
     } catch (error) {
       setResponse(error instanceof Error ? error.message : "Request failed")
     }
   }
 
-  const reset = async () =>{
+  const quitGame = async () => {
+    if(gameId == null) return;
+
     try {
-      const result = await fetch("/api/reset", {
-        method: "DELETE"
-      })
+      const result = await fetch(`/api/games/${gameId}/leave`, { method: "POST" })
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
       }
 
-      getBoard()
+      setGameId(null)
     } catch (error) {
       setResponse(error instanceof Error ? error.message : "Request failed")
     }
   }
 
-  return (
-    <>
-    Player: {player}
-    {finished && <p aria-live="polite">{player} won!</p>}
-    <Board board={board} doMove={doMove}/>
-    <button onClick={reset}>{finished ? "Play again" : "Restart"}</button>
-    </>
-  )
+  return <>
+    {response && <p role="alert">{response}</p>}
+    {
+      gameId == null ? <MenuPage setPlayerId={setPlayerId} joinGame={joinGame}/> : <GamePage gameId={gameId} quitGame={quitGame}/>
+    }
+    <footer>PlayerId:{playerId}</footer>
+  </>
 }
 
 export default App
