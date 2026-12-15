@@ -18,11 +18,12 @@ async def log_request_rate(request: Request, call_next):
     request_count+=1
     
     now = time.monotonic()
-    if now - start_time >= 15:
-        logger.info(f"{request_count*4} req/min")
+
+    if now - start_time >= 1:
+        logger.info(f"{request_count} req/s")
         request_count = 0
         start_time = now
-
+        
     return await call_next(request)
 
 allowed_origins = ["http://localhost:80"]
