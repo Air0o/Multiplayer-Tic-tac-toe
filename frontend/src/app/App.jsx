@@ -10,6 +10,7 @@ function App() {
     [' ', ' ', ' '],
   ])
   const [response, setResponse] = useState('')
+  const [finished, setFinished] = useState(false)
 
   const getBoard = async () => {
     try {
@@ -37,11 +38,30 @@ function App() {
     }
   }
 
-  useEffect(() => {
-    getBoard()
-    getPlayer()
+  const getFinished = async () =>{
+    try {
+      const result = await fetch("/api/game/finished")
+      if (!result.ok) {
+        throw new Error(`Request failed: ${result.status}`)
+      }
 
-    window.setInterval(()=>{getBoard(); getPlayer()}, 1000)
+      setFinished(await result.json())
+    } catch (error) {
+      setResponse(error instanceof Error ? error.message : "Request failed")
+    }
+  }
+
+  const fetchAllData = () =>{
+    getBoard();
+    getPlayer();
+    getFinished();
+  }
+
+  useEffect(() => {
+    fetchAllData()
+
+    window.setInterval(()=>{
+    fetchAllData()}, 1000)
   }, [])
 
   const doMove = async (coords) => {
@@ -61,6 +81,21 @@ function App() {
         throw new Error(`Request failed: ${result.status}`)
       }
 
+      fetchAllData()
+    } catch (error) {
+      setResponse(error instanceof Error ? error.message : "Request failed")
+    }
+  }
+
+  const reset = async () =>{
+    try {
+      const result = await fetch("/api/reset", {
+        method: "DELETE"
+      })
+      if (!result.ok) {
+        throw new Error(`Request failed: ${result.status}`)
+      }
+
       getBoard()
     } catch (error) {
       setResponse(error instanceof Error ? error.message : "Request failed")
@@ -70,9 +105,9 @@ function App() {
   return (
     <>
     Player: {player}
-    {response && <p role="alert">{response}</p>}
-
+    {finished && <p aria-live="polite">{player} won!</p>}
     <Board board={board} doMove={doMove}/>
+    <button onClick={reset}>{finished ? "Play again" : "Restart"}</button>
     </>
   )
 }
