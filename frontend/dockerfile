@@ -9,5 +9,5 @@ COPY . .
 
 EXPOSE 80
 
-CMD ["npx", "vite"]
+CMD ["npm", "run", "dev"]
 

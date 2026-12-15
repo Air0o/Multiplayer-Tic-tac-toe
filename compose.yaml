@@ -1,9 +1,21 @@
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: dockerfile
     ports:
       - "8090:8090"
+    volumes:
+      - ./backend:/backend
+      - /backend/py_modules
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: dockerfile
     ports:
       - "80:80"
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8090
+    volumes:
+      - ./frontend:/frontend
+      - /frontend/node_modules
