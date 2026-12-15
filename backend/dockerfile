@@ -1,0 +1,14 @@
+FROM python:3.12.16-slim
+
+WORKDIR /backend
+
+COPY requirements.txt .
+
+RUN pip install -r requirements.txt
+
+COPY . .
+
+EXPOSE 8090
+
+CMD ["python", "-m", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8090", "--reload"]
+
