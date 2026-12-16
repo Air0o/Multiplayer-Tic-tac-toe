@@ -2,34 +2,13 @@ import './App.css'
 import { useEffect, useRef, useState } from 'react'
 import GamePage from '../components/game/GamePage'
 import MenuPage from '../components/menu/MenuPage'
+import LoginPage from '../components/login/LoginPage'
 
 function App() {
-
-  const [playerId, setPlayerId] = useState(null)
+  const [playerToken, setPlayerToken] = useState(null)
+  const [playerName, setPlayerName] = useState(null)
   const [gameId, setGameId] = useState(null)
-  const [response, setResponse] = useState('')
-  const playerAuthStarted = useRef(false)
-
-  useEffect(() => {
-    if (playerAuthStarted.current) return
-    playerAuthStarted.current = true
-
-    const getPlayerId = async () => {
-      try {
-        const result = await fetch("/api/player/auth")
-        if (!result.ok) {
-          throw new Error(`Request failed: ${result.status}`)
-        }
-
-        setPlayerId(await result.json())
-      } catch (error) {
-        setResponse(error instanceof Error ? error.message : "Request failed")
-      }
-    }
-
-    getPlayerId()
-  }, [])
-
+  const [gameName, setGameName] = useState(null)
 
   const joinGame = async (gameId) => {
     try {
@@ -37,10 +16,14 @@ function App() {
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
       }
-
-      setGameId(await result.json())
+      
+      let data = await result.json()
+      console.log(data);
+      
+      setGameId(data.gameId)
+      setGameName(data.gameName)
     } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
+      console.log(error instanceof Error ? error.message : "Request failed")
     }
   }
 
@@ -55,16 +38,29 @@ function App() {
 
       setGameId(null)
     } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
+      console.log(error instanceof Error ? error.message : "Request failed")
     }
   }
 
+  const getPageToDisplay = () => {
+        if(playerToken == null){
+          return <LoginPage setPlayerToken={setPlayerToken} setPlayerName={setPlayerName}/>
+        }
+        if(gameId == null){
+          return <MenuPage setPlayerToken={setPlayerToken} joinGame={joinGame} playerName={playerName} playerToken={playerToken}/>
+        }
+        return <GamePage gameId={gameId} gameName={gameName} quitGame={quitGame} />
+      }
+
   return <>
-    {response && <p role="alert">{response}</p>}
     {
-      gameId == null ? <MenuPage setPlayerId={setPlayerId} joinGame={joinGame} /> : <GamePage gameId={gameId} quitGame={quitGame} />
+      getPageToDisplay()
     }
-    <footer>PlayerId:{playerId}</footer>
+    <footer>
+      Player token:{playerToken}
+      <br/>
+      Player name:{playerName}
+    </footer>
   </>
 }
 

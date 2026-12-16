@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import Board from "./Board"
 
-export default function GamePage({ gameId, quitGame }) {
+export default function GamePage({ gameId, gameName, quitGame }) {
   const [player, setPlayer] = useState('')
   const [board, setBoard] = useState([
     [' ', ' ', ' '],
@@ -44,8 +44,6 @@ export default function GamePage({ gameId, quitGame }) {
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
       }
-
-      fetchAllData()
     } catch (error) {
       setResponse(error instanceof Error ? error.message : "Request failed")
     }
@@ -59,8 +57,6 @@ export default function GamePage({ gameId, quitGame }) {
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
       }
-
-      getBoard()
     } catch (error) {
       setResponse(error instanceof Error ? error.message : "Request failed")
     }
@@ -68,6 +64,7 @@ export default function GamePage({ gameId, quitGame }) {
 
   return (
     <div className="game-page">
+      {gameName}
       <p className="player-status">Player: {player}</p>
       {finished && <p className="winner-status" aria-live="polite">{player} won!</p>}
       <Board board={board} doMove={doMove} />

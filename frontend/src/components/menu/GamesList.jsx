@@ -16,7 +16,10 @@ export default function GamesList({ joinGame }) {
         return () => socket.close()
     }, [])
 
-    return <div className="games-list">
-        {games.map((gameId) => <GameJoinButton key={`card-${gameId}`} gameId={gameId} joinGame={joinGame} />)}
+    return <div className="games-section">
+        <h2 className="games-title">Available games</h2>
+        <div className="games-list">
+            {games.map((game) => <GameJoinButton key={`card-${game.gameId}`} gameName={game.gameName} gameId={game.gameId} joinGame={joinGame} />)}
+        </div>
     </div>
 }
