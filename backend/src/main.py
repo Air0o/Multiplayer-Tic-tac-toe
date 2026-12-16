@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, WebSocketDisconnect, status, Request, WebSocket, websockets
 from fastapi.middleware.cors import CORSMiddleware
-from .Move import Move
+from .models import Move, GameCreateInfo
 from .gameLogic import GameLogic, GameWonError
 import logging
 import time
@@ -36,22 +36,24 @@ app.add_middleware(
 )
 
 currentPlayerId = 0
-players = []
+players = {}
 
 currentGameId = 0
-games = {}
+gameInfos = {}
+gameObjects = {}
 
 gameDataSockets = {}
 gamesListSockets = []
 
 @app.get("/api/games/{gameId}", status_code=status.HTTP_200_OK)
 def getGameData(gameId: int):
-    return games[gameId].getData()
+    return gameInfos[gameId].getData()
 
 @app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
 async def doMove(gameId: int, move: Move):
+    global gameObjects
     try:
-        games[gameId].make_move(move.x, move.y)
+        gameObjects[gameId].make_move(move.x, move.y)
         
         await sendGameData(gameId)
     except GameWonError:
@@ -62,34 +64,33 @@ async def doMove(gameId: int, move: Move):
 
 @app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
 async def reset(gameId: int):
-    global games
-    games[gameId].reset()
+    global gameObjects
+    gameObjects[gameId].reset()
     await sendGameData(gameId)
 
 @app.post("/api/games")
-async def createGame():
-    global currentGameId, games
+async def createGame(info: GameCreateInfo):
+    global currentGameId, gameInfos, players
+    
+    if info.ownerToken not in players.keys():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
     
     currentGameId += 1
     
-    games[currentGameId] = GameLogic()
+    gameInfos[currentGameId] = {
+            "gameId": currentGameId,
+            "gameName": info.gameName
+        }
+    gameObjects[currentGameId] = GameLogic()
     
-    for ws in gamesListSockets:
-        await ws.send_json(list(games.keys()))
+    await sendGameLists()
         
-    return currentGameId
+    return gameInfos[currentGameId]
     
 @app.post("/api/games/{gameId}/join")
 def joinGame(gameId: int):
-    return gameId
-    
-@app.get("/api/player/auth")
-def getPlayerId():
-    global currentPlayerId
-    
-    currentPlayerId += 1
-    players.append(currentPlayerId)
-    return currentPlayerId
+    global gameInfos
+    return gameInfos[gameId]
 
 @app.post("/api/games/{gameId}/leave")
 def leaveGame(gameId: int):
@@ -97,9 +98,9 @@ def leaveGame(gameId: int):
 
 @app.get("/api/reset")
 def resetBackendServer():
-    global games, players, currentPlayerId, currentGameId
-    games = {}
-    players = []
+    global gameInfos, players, currentPlayerId, currentGameId
+    gameInfos = {}
+    players = {}
     currentGameId = 0
     currentPlayerId = 0
     
@@ -107,13 +108,13 @@ def resetBackendServer():
     
 @app.websocket("/api/games/list/ws")
 async def getGamesListWebsocket(ws: WebSocket):
-    global games, gamesListSockets
+    global gameInfos, gamesListSockets
 
     await ws.accept()
     gamesListSockets.append(ws)
     
     try:
-        await ws.send_json(list(games.keys()))
+        await ws.send_json(list(gameInfos.values()))
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
@@ -123,7 +124,7 @@ async def getGamesListWebsocket(ws: WebSocket):
         
 @app.websocket("/api/games/{gameId}/ws")
 async def getGameDataWebsocket(ws: WebSocket, gameId: int):
-    global games, gameDataSockets
+    global gameInfos, gameDataSockets
 
     await ws.accept()
     if gameId not in gameDataSockets.keys():
@@ -132,7 +133,7 @@ async def getGameDataWebsocket(ws: WebSocket, gameId: int):
     gameDataSockets[gameId].append(ws)
     
     try:
-        await ws.send_json(games[gameId].getData())
+        await ws.send_json(gameObjects[gameId].getData())
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
@@ -142,8 +143,27 @@ async def getGameDataWebsocket(ws: WebSocket, gameId: int):
         
         
 async def sendGameData(gameId: int):
-    global gameDataSockets, games
+    global gameDataSockets, gameInfos
     
     for ws in gameDataSockets[gameId]:
-        await ws.send_json(games[gameId].getData())
+        await ws.send_json(gameObjects[gameId].getData())
+    
+async def sendGameLists():
+    global gamesListSockets, gameInfos
+    
+    for ws in gamesListSockets:
+        await ws.send_json(list(gameInfos.values()))
+    
+@app.post("/api/auth/{playerName}")
+def auth(playerName: str):
+    global currentPlayerId, players
+    
+    #if playerName in players.values():
+    #    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Un giocatore con questo nome sta già giocando")
+    
+    currentPlayerId += 1
+    
+    players[str(currentPlayerId)] = playerName
+    
+    return currentPlayerId
     
