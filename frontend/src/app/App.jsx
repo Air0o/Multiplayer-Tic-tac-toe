@@ -4,6 +4,7 @@ import GamePage from '../components/game/GamePage'
 import MenuPage from '../components/menu/MenuPage'
 
 function App() {
+
   const [playerId, setPlayerId] = useState(null)
   const [gameId, setGameId] = useState(null)
   const [response, setResponse] = useState('')
@@ -44,7 +45,7 @@ function App() {
   }
 
   const quitGame = async () => {
-    if(gameId == null) return;
+    if (gameId == null) return;
 
     try {
       const result = await fetch(`/api/games/${gameId}/leave`, { method: "POST" })
@@ -61,7 +62,7 @@ function App() {
   return <>
     {response && <p role="alert">{response}</p>}
     {
-      gameId == null ? <MenuPage setPlayerId={setPlayerId} joinGame={joinGame}/> : <GamePage gameId={gameId} quitGame={quitGame}/>
+      gameId == null ? <MenuPage setPlayerId={setPlayerId} joinGame={joinGame} /> : <GamePage gameId={gameId} quitGame={quitGame} />
     }
     <footer>PlayerId:{playerId}</footer>
   </>

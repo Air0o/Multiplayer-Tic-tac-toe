@@ -1,36 +1,22 @@
 import { useEffect, useRef, useState } from "react"
 import GameJoinButton from "./GameJoinButton"
 
-export default function GamesList({joinGame, refresh}){
-    const [response, setResponse] = useState("")
+export default function GamesList({ joinGame }) {
     const [games, setGames] = useState([])
+    const wsRef = useRef(null)
 
-    useEffect(()=>{
+    useEffect(() => {
+        const socket = new WebSocket("/api/games/ws")
+        wsRef.current = socket
 
-        const getGames = async () => {
-            try {
-                const result = await fetch("/api/games")
-                if (!result.ok) {
-                    throw new Error(`Request failed: ${result.status}`)
-                }
-
-                setGames(await result.json())
-            } catch (error) {
-                setResponse(error instanceof Error ? error.message : "Request failed")
-            }
+        socket.onmessage = (event) => {
+            setGames(JSON.parse(event.data))
         }
 
-        getGames()
-        
-        let interval = window.setInterval(()=>{
-            getGames()
-        }, 1000)
-
-        return () => window.clearInterval(interval)
-
-    }, [refresh])
+        return () => socket.close()
+    }, [])
 
     return <div className="games-list">
-        {games.map((gameId)=> <GameJoinButton key={`card-${gameId}`} gameId={gameId} joinGame={joinGame}/>)}
+        {games.map((gameId) => <GameJoinButton key={`card-${gameId}`} gameId={gameId} joinGame={joinGame} />)}
     </div>
 }

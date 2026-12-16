@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, status, Request
+from fastapi import FastAPI, HTTPException, WebSocketDisconnect, status, Request, WebSocket, websockets
 from fastapi.middleware.cors import CORSMiddleware
 from .Move import Move
 from .gameLogic import GameLogic, GameWonError
@@ -41,6 +41,8 @@ players = []
 currentGameId = 0
 games = {}
 
+gamesListSockets = []
+
 @app.get("/api/games/{gameId}/board", status_code=status.HTTP_200_OK)
 def getBoard(gameId: int):
     return games[gameId].get_board()
@@ -76,12 +78,16 @@ def getGamesList():
 
 
 @app.post("/api/games")
-def createGame():
+async def createGame():
     global currentGameId, games
     
     currentGameId += 1
     
     games[currentGameId] = GameLogic()
+    
+    for ws in gamesListSockets:
+        await ws.send_json(list(games.keys()))
+        
     return currentGameId
     
 @app.post("/api/games/{gameId}/join")
@@ -107,3 +113,20 @@ def resetBackendServer():
     players = []
     currentGameId = 0
     currentPlayerId = 0
+    
+@app.websocket("/api/games/ws")
+async def gamesListWebsocket(ws: WebSocket):
+    global games, gamesListSockets
+
+    await ws.accept()
+    gamesListSockets.append(ws)
+    
+    try:
+        await ws.send_json(list(games.keys()))
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        gamesListSockets.remove(ws)
+    

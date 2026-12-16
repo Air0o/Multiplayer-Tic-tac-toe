@@ -15,6 +15,7 @@ export default defineConfig({
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://backend:8090',
         changeOrigin: true,
+        ws: true
       },
     },
   },
