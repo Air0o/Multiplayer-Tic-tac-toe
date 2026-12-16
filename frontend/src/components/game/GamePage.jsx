@@ -11,60 +11,22 @@ export default function GamePage({ gameId, quitGame }) {
   const [response, setResponse] = useState('')
   const [finished, setFinished] = useState(false)
 
-  const getBoard = async () => {
-    try {
-      const result = await fetch(`/api/games/${gameId}/board`)
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
+  const wsRef = useRef(null)
+
+  useEffect(()=>{
+      const socket = new WebSocket(`/api/games/${gameId}/ws`)
+      wsRef.current = socket
+
+      socket.onmessage = (event) => {
+        let data = JSON.parse(event.data)
+
+        setBoard(data.board)
+        setPlayer(data.player)
+        setFinished(data.finished)
       }
 
-      setBoard(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const getPlayer = async () => {
-    try {
-      const result = await fetch(`/api/games/${gameId}/turn`)
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
-
-      setPlayer(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const getFinished = async () => {
-    try {
-      const result = await fetch(`/api/games/${gameId}/finished`)
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
-
-      setFinished(await result.json())
-    } catch (error) {
-      setResponse(error instanceof Error ? error.message : "Request failed")
-    }
-  }
-
-  const fetchAllData = () => {
-    getBoard();
-    getPlayer();
-    getFinished();
-  }
-
-  useEffect(() => {
-    fetchAllData()
-
-    let interval = window.setInterval(() => {
-      fetchAllData()
-    }, 1000)
-
-    return () => window.clearInterval(interval)
-  }, [gameId])
+      return ()=> socket.close()
+  }, [])
 
   const doMove = async (coords) => {
 
@@ -103,7 +65,7 @@ export default function GamePage({ gameId, quitGame }) {
       setResponse(error instanceof Error ? error.message : "Request failed")
     }
   }
-  
+
   return (
     <div className="game-page">
       <p className="player-status">Player: {player}</p>

@@ -41,33 +41,30 @@ players = []
 currentGameId = 0
 games = {}
 
+gameDataSockets = {}
 gamesListSockets = []
 
-@app.get("/api/games/{gameId}/board", status_code=status.HTTP_200_OK)
-def getBoard(gameId: int):
-    return games[gameId].get_board()
-
-@app.get("/api/games/{gameId}/turn", status_code=status.HTTP_200_OK)
-def getTurn(gameId: int):
-    return games[gameId].get_player()
-
-@app.get("/api/games/{gameId}/finished", status_code=status.HTTP_200_OK)
-def getWon(gameId: int):
-    return games[gameId].get_won()
+@app.get("/api/games/{gameId}", status_code=status.HTTP_200_OK)
+def getGameData(gameId: int):
+    return games[gameId].getData()
 
 @app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
-def doMove(gameId: int, move: Move):
+async def doMove(gameId: int, move: Move):
     try:
         games[gameId].make_move(move.x, move.y)
+        
+        await sendGameData(gameId)
     except GameWonError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The game has already been won")
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+    
 
 @app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
-def reset(gameId: int):
+async def reset(gameId: int):
     global games
     games[gameId].reset()
+    await sendGameData(gameId)
     
     
 @app.get("/api/games")
@@ -114,8 +111,10 @@ def resetBackendServer():
     currentGameId = 0
     currentPlayerId = 0
     
-@app.websocket("/api/games/ws")
-async def gamesListWebsocket(ws: WebSocket):
+    return "Backend reset"
+    
+@app.websocket("/api/games/list/ws")
+async def getGamesListWebsocket(ws: WebSocket):
     global games, gamesListSockets
 
     await ws.accept()
@@ -129,4 +128,30 @@ async def gamesListWebsocket(ws: WebSocket):
         pass
     finally:
         gamesListSockets.remove(ws)
+        
+@app.websocket("/api/games/{gameId}/ws")
+async def getGameDataWebsocket(ws: WebSocket, gameId: int):
+    global games, gameDataSockets
+
+    await ws.accept()
+    if gameId not in gameDataSockets.keys():
+        gameDataSockets[gameId] = []
+        
+    gameDataSockets[gameId].append(ws)
+    
+    try:
+        await ws.send_json(games[gameId].getData())
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        gameDataSockets[gameId].remove(ws)
+        
+        
+async def sendGameData(gameId: int):
+    global gameDataSockets, games
+    
+    for ws in gameDataSockets[gameId]:
+        await ws.send_json(games[gameId].getData())
     

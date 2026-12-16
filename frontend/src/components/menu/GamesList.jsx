@@ -6,7 +6,7 @@ export default function GamesList({ joinGame }) {
     const wsRef = useRef(null)
 
     useEffect(() => {
-        const socket = new WebSocket("/api/games/ws")
+        const socket = new WebSocket("/api/games/list/ws")
         wsRef.current = socket
 
         socket.onmessage = (event) => {

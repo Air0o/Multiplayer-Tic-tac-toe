@@ -8,6 +8,10 @@ services:
     volumes:
       - ./backend:/backend
       - /backend/py_modules
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend/src
   frontend:
     build:
       context: ./frontend

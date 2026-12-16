@@ -19,15 +19,13 @@ class GameLogic:
             ]
         self.current_player = "X"
         self.won = False
-
-    def get_board(self):
-        return self.board
-
-    def get_player(self):
-        return self.current_player
-
-    def get_won(self):
-        return self.won
+    
+    def getData(self):
+        return {
+            "board": self.board,
+            "player": self.current_player,
+            "finished": self.won
+        }
 
     def check_won(self):
         for row in self.board:
