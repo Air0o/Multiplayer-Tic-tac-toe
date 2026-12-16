@@ -65,14 +65,6 @@ async def reset(gameId: int):
     global games
     games[gameId].reset()
     await sendGameData(gameId)
-    
-    
-@app.get("/api/games")
-def getGamesList():
-    global games
-    
-    return list(games.keys())
-
 
 @app.post("/api/games")
 async def createGame():
