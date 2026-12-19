@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import GamePage from '../components/game/GamePage'
 import MenuPage from '../components/menu/MenuPage'
 import LoginPage from '../components/login/LoginPage'
+import WaitingScreen from '../components/menu/WaitingScreen'
 
 function App() {
   const [playerToken, setPlayerToken] = useState(null)
@@ -46,8 +47,6 @@ function App() {
     }
   }
 
-  const isItalian = () => navigator.language.toLowerCase().startsWith('it')
-
   const getPageToDisplay = () => {
     if (playerToken == null) {
       return <LoginPage setPlayerToken={setPlayerToken} setPlayerName={setPlayerName} />
@@ -60,9 +59,9 @@ function App() {
         </>
       }
       if (joiningGame) {
-        return <>
-        {isItalian() ? "In attesa di un altro giocatore..." : "Waiting for another player..."}
-        </>
+        return <WaitingScreen/>
+        
+        
       } else {
         return <MenuPage findGame={findGame} />
       }
