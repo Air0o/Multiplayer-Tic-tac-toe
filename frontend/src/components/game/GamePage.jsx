@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react'
 import Board from "./Board"
 
-export default function GamePage({ gameId, quitGame }) {
-  const [player, setPlayer] = useState('')
+export default function GamePage({ gameId, setGameId, playerToken, playerSign, quitGame, setSessionTerminationReason }) {
+  const [currentPlayer, setCurrentPlayer] = useState('')
   const [board, setBoard] = useState([
     [' ', ' ', ' '],
     [' ', ' ', ' '],
@@ -10,25 +10,36 @@ export default function GamePage({ gameId, quitGame }) {
   ])
   const [response, setResponse] = useState('')
   const [finished, setFinished] = useState(false)
+  const [resetRequests, setResetRequests] = useState({ "reset_request_x": false, "reset_request_o": false })
+
 
   const wsRef = useRef(null)
 
-  useEffect(()=>{
-      const socket = new WebSocket(`/api/games/${gameId}/ws`)
-      wsRef.current = socket
+  useEffect(() => {
+    const socket = new WebSocket(`/api/games/${gameId}/ws`)
+    wsRef.current = socket
 
-      socket.onmessage = (event) => {
-        let data = JSON.parse(event.data)
-
-        setBoard(data.board)
-        setPlayer(data.player)
-        setFinished(data.finished)
+    socket.onmessage = (event) => {
+      let data = JSON.parse(event.data)
+      
+      if(data.session_terminated){
+        setSessionTerminationReason(data.session_terminated_reason)
+        setGameId(null)
+        return
       }
 
-      return ()=> socket.close()
+      setBoard(data.board)
+      setCurrentPlayer(data.current_player_sign)
+      setFinished(data.finished)
+      setResetRequests({ "reset_request_x": data.reset_request_x, "reset_request_o": data.reset_request_o })
+      
+    }
+
+    return () => socket.close()
   }, [])
 
   const doMove = async (coords) => {
+    if (!isCurrentPlayer()) return;
 
     try {
       const result = await fetch(`/api/games/${gameId}/move`, {
@@ -37,8 +48,9 @@ export default function GamePage({ gameId, quitGame }) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          x: coords[1],
-          y: coords[0]
+          "x": coords[1],
+          "y": coords[0],
+          "player_token": playerToken
         })
       })
       if (!result.ok) {
@@ -49,10 +61,16 @@ export default function GamePage({ gameId, quitGame }) {
     }
   }
 
-  const reset = async () => {
+  const requestReset = async () => {
     try {
       const result = await fetch(`/api/games/${gameId}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          "player_token": playerToken
+        })
       })
       if (!result.ok) {
         throw new Error(`Request failed: ${result.status}`)
@@ -62,13 +80,41 @@ export default function GamePage({ gameId, quitGame }) {
     }
   }
 
+  const isCurrentPlayer = () => playerSign === currentPlayer
+
+  const resetRequested = () => resetRequests.reset_request_x || resetRequests.reset_request_o
+
+  const hasRequestedReset = () => {
+    switch (playerSign){
+      case "X":
+        return resetRequests.reset_request_x
+      case "O":
+        return resetRequests.reset_request_o
+      default:
+        break;
+    }
+  }
+
+  const isItalian = () => navigator.language.toLowerCase().startsWith('it')
+
   return (
     <div className="game-page">
-      <p className="player-status">Player: {player}</p>
-      {finished && <p className="winner-status" aria-live="polite">{player} won!</p>}
+      <p className="player-status">
+        {isItalian() ? `Tu sei: ${playerSign}` : `You are: ${playerSign}`}
+      </p>
+      <p className="player-turn">
+        {
+          finished ? (isCurrentPlayer() ? (isItalian() ? "Hai vinto!" : "You won!") : (isItalian() ? "Hai perso!" : "You lost!")) :
+            (isCurrentPlayer() ? (isItalian() ? "É il tuo turno" : "Your turn") : (isItalian() ? "Aspetta che l'altro giocatore faccia una mossa..." : `Wait for the other player to make a move...`))
+        }
+      </p>
       <Board board={board} doMove={doMove} />
       <div className="game-actions">
-        <button className="primary-button" onClick={reset}>{finished ? "Play again" : "Restart"}</button>
+        <button className={`reset-button${hasRequestedReset() ? "pressed" : ""}`} onClick={requestReset}>
+          {finished ? (isItalian() ? "Gioca ancora" : "Play again") : (isItalian() ? "Rincomincia" : "Restart")}
+          {resetRequested() ? " 1/2" : ""}
+        </button>
+
         <button className="secondary-button" onClick={quitGame}>Quit</button>
       </div>
     </div>

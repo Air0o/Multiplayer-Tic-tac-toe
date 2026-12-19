@@ -25,10 +25,13 @@ export default function LoginPage({ setPlayerToken, setPlayerName }) {
         }
     }
 
+    const isItalian = () => navigator.language.toLowerCase().startsWith('it')
+
 
     return <div className="login-page">
-        Insert your name:
-        <input id="playerName" placeholder="name" />
+        <h1>{isItalian() ? 'Tris' : 'Tic tac toe'}</h1>
+        {isItalian() ? "Inserisci il tuo nome:" : "Insert your name:"}
+        <input id="playerName" placeholder="..." />
         <button className="primary-button" onClick={login}>Login</button>
         {authError === "" ? "" : <p className="login-error">{authError}</p>}
     </div>

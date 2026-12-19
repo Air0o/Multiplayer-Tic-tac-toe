@@ -5,6 +5,9 @@ from .gameLogic import GameLogic, GameWonError
 from .game import Game
 from .player import Player
 from .matchmaking import Matchmaking
+from .customExceptions import ForeignPlayerException
+
+from starlette.websockets import WebSocketDisconnected
 
 import logging
 import time
@@ -51,9 +54,8 @@ async def doMove(gameId: int, move: Move):
     global games
     try:
         game:Game = games[gameId]
-        game.makeMove(move)
-        
-        await sendGameData(gameId)
+        await game.makeMove(move)
+    
     except GameWonError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The game has already been won")
     except ValueError as error:
@@ -61,34 +63,46 @@ async def doMove(gameId: int, move: Move):
     
 
 @app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
-async def reset(gameId: int):
+async def resetGame(gameId: int, playerInfo: PlayerInfo):
     global games
     game:Game = games[gameId]
-    game.resetGame()
+    player:Player = players[playerInfo.player_token]
+    
+    try:
+        await game.playerAskedToReset(player)
+    except ForeignPlayerException:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
 
-@app.post("/api/games/new/find")
-async def findGame(info: PlayerInfo):
+@app.websocket("/api/games/find")
+async def findGame(ws: WebSocket, player_token: str):
     global matchmaking, players
     
-    player = players[info.playerToken]
+    await ws.accept()
+    
+    player:Player = players[player_token]
+    player.setMatchmakingWs(ws)
     game:Game = await matchmaking.findGameForPlayer(player)
     
-    return {
-            "waitingForPlayers": game is None,
-            "gameId": game.gameId if game is not None else None
-        }
+    if game is not None:
+        games[game.gameId] = game
+    
+    try:
+        while True:
+            await ws.receive_text()
+    except (WebSocketDisconnect, WebSocketDisconnected):
+        await matchmaking.disconnectPlayer(player)
 
 @app.post("/api/games/new/friend")
 async def playWithFriend():
     pass
 
 @app.post("/api/games/{gameId}/leave", status_code=status.HTTP_200_OK)
-def leaveGame(gameId: int, info: PlayerInfo):
+async def leaveGame(gameId: int):
     global games, players
 
     game:Game = games[gameId]
-    player:Player = players[info.playerToken]
-    game.removePlayer(player)
+    
+    await game.end(reason="a player left the game")
 
 @app.get("/api/reset")
 def resetBackendServer():
@@ -119,7 +133,7 @@ async def getGameDataWebsocket(ws: WebSocket, gameId: int):
         game.removeDataWs(ws)
 
 @app.websocket("/api/games/new/find/ws")
-async def getWaitingForPlayersWebsocket(ws: WebSocket, gameId: int):
+async def getMatchmakingWebsocket(ws: WebSocket, gameId: int):
     global games, players
 
     await ws.accept()
@@ -142,7 +156,7 @@ def auth(playerName: str):
     
     currentPlayerToken += 1
     
-    players[str(currentPlayerToken)] = Player(playerId=currentPlayerToken, playerName=playerName)
+    players[str(currentPlayerToken)] = Player(playerId=str(currentPlayerToken), playerName=playerName)
     
-    return currentPlayerToken
+    return str(currentPlayerToken)
     

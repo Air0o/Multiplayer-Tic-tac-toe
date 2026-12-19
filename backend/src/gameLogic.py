@@ -19,13 +19,6 @@ class GameLogic:
             ]
         self.current_player = "X"
         self.won = False
-    
-    def getData(self):
-        return {
-            "board": self.board,
-            "player": self.current_player,
-            "finished": self.won
-        }
 
     def check_won(self):
         for row in self.board:
@@ -72,18 +65,14 @@ class GameLogic:
 
         return True
 
-    # Compatibility aliases for the original API and callers.
-    def checkWon(self):
-        return self.check_won()
-
     def getBoard(self):
-        return self.get_board()
+        return self.board
 
-    def getPlayer(self):
-        return self.get_player()
+    def getCurrentPlayerSign(self):
+        return self.current_player
 
-    def getWon(self):
-        return self.get_won()
+    def getFinished(self):
+        return self.won
 
     def doMove(self, x, y):
         return self.make_move(x, y)

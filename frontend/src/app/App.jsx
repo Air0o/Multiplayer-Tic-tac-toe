@@ -8,36 +8,29 @@ function App() {
   const [playerToken, setPlayerToken] = useState(null)
   const [playerName, setPlayerName] = useState(null)
   const [gameId, setGameId] = useState(null)
-  const [waitingForPlayers, setWaitingForPlayers] = useState(false)
+  const [playerSign, setPlayerSign] = useState(null)
+
+  const [sessionTerminationReason, setSessionTerminationReason] = useState(null)
+
+  const [joiningGame, setJoiningGame] = useState(false)
+  const matchmakingWsRef = useRef(false)
 
   const findGame = async () => {
-    try {
-      const result = await fetch("/api/games/new/find", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          "playerToken": `${playerToken}`
-        })
-      })
-      if (!result.ok) {
-        throw new Error(`Request failed: ${result.status}`)
-      }
+    setJoiningGame(true)
 
-      let data = await result.json()
+    const socket = new WebSocket(`/api/games/find?player_token=${playerToken}`)
+    matchmakingWsRef.current = socket
 
-      console.log(data);
+    socket.onmessage = (event) => {
+      let data = JSON.parse(event.data)
 
-      if(data.waitingForPlayers){
-        setWaitingForPlayers(true)
-      }
-      setGameId(data.gameId)
-    } catch (error) {
-      console.log(error instanceof Error ? error.message : "Request failed")
+      setGameId(data.game_id)
+      setPlayerSign(data.player_sign)
+
+      setJoiningGame(false)
     }
   }
-  
+
   const quitGame = async () => {
     if (gameId == null) return;
 
@@ -53,20 +46,35 @@ function App() {
     }
   }
 
+  const isItalian = () => navigator.language.toLowerCase().startsWith('it')
+
   const getPageToDisplay = () => {
     if (playerToken == null) {
       return <LoginPage setPlayerToken={setPlayerToken} setPlayerName={setPlayerName} />
     }
     if (gameId == null) {
-      if(waitingForPlayers){
+      if(sessionTerminationReason != null){
         return <>
-          Waiting for other players...
+          The game session was terminated for the following reason: {sessionTerminationReason}
+          <button onClick={()=>setSessionTerminationReason(null)}>Ok</button>
         </>
-      } else{
+      }
+      if (joiningGame) {
+        return <>
+        {isItalian() ? "In attesa di un altro giocatore..." : "Waiting for another player..."}
+        </>
+      } else {
         return <MenuPage findGame={findGame} />
       }
     }
-    return <GamePage gameId={gameId} quitGame={quitGame} />
+    return <GamePage
+      gameId={gameId}
+      setGameId={setGameId}
+      playerToken={playerToken}
+      playerSign={playerSign}
+      quitGame={quitGame}
+      setSessionTerminationReason={setSessionTerminationReason}
+    />
   }
 
   return <>

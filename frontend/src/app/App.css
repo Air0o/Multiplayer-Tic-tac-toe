@@ -24,6 +24,41 @@
   font-weight: 500;
 }
 
+#root:has(> button) {
+  width: min(92vw, 32rem);
+  min-height: 0;
+  margin: auto;
+  padding: clamp(1.5rem, 6vw, 2.5rem);
+  border: 1px solid var(--board-border);
+  border-radius: 1.5rem;
+  background: var(--board-bg);
+  box-shadow: var(--board-shadow);
+  line-height: 1.5;
+}
+
+#root:has(> button) > button {
+  min-width: 7rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+  box-shadow: 0 8px 18px rgb(37 99 235 / 22%);
+}
+
+#root:has(> button) > button:hover {
+  transform: translateY(-2px);
+  background: var(--accent-hover);
+}
+
 .login-page {
   display: flex;
   width: min(100%, 25rem);
@@ -153,7 +188,9 @@
 }
 
 .primary-button,
-.secondary-button {
+.secondary-button,
+.reset-button,
+.reset-buttonpressed {
   min-height: 3.25rem;
   min-width: 10rem;
   padding: 0.85rem 1.5rem;
@@ -247,26 +284,42 @@
 }
 
 .game-actions .primary-button,
-.game-actions .secondary-button {
+.game-actions .secondary-button,
+.game-actions .reset-button,
+.game-actions .reset-buttonpressed {
   flex: 1;
   min-width: 0;
 }
 
-.secondary-button {
+.secondary-button,
+.reset-button,
+.reset-buttonpressed {
   border: 2px solid var(--cell-border);
   background: var(--cell-bg);
   color: var(--text);
   box-shadow: 0 6px 14px rgb(34 78 115 / 10%);
 }
 
-.secondary-button:hover {
+.secondary-button:hover,
+.reset-button:hover,
+.reset-buttonpressed:hover {
   transform: translateY(-2px);
   border-color: var(--accent);
   background: var(--cell-hover);
 }
 
+.reset-button.pressed,
+.reset-buttonpressed {
+  border-color: var(--accent);
+  background: var(--cell-hover);
+  color: var(--text);
+  box-shadow: 0 6px 14px rgb(34 78 115 / 10%);
+}
+
 .primary-button:focus-visible,
 .secondary-button:focus-visible,
+.reset-button:focus-visible,
+.reset-buttonpressed:focus-visible,
 .cell:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
