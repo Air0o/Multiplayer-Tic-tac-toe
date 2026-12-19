@@ -26,10 +26,10 @@ export default function LoginPage({ setPlayerToken, setPlayerName }) {
     }
 
 
-    return <div>
+    return <div className="login-page">
         Insert your name:
         <input id="playerName" placeholder="name" />
-        <button onClick={login}>Login</button>
-        {authError === "" ? "" : authError}
+        <button className="primary-button" onClick={login}>Login</button>
+        {authError === "" ? "" : <p className="login-error">{authError}</p>}
     </div>
 }
