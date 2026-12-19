@@ -1,7 +1,11 @@
 from fastapi import FastAPI, HTTPException, WebSocketDisconnect, status, Request, WebSocket, websockets
 from fastapi.middleware.cors import CORSMiddleware
-from .models import Move, GameCreateInfo
+from .models import Move, PlayerInfo
 from .gameLogic import GameLogic, GameWonError
+from .game import Game
+from .player import Player
+from .matchmaking import Matchmaking
+
 import logging
 import time
 
@@ -35,25 +39,19 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-currentPlayerId = 0
+matchmaking = Matchmaking()
+
+games = {}
 players = {}
 
-currentGameId = 0
-gameInfos = {}
-gameObjects = {}
-
-gameDataSockets = {}
-gamesListSockets = []
-
-@app.get("/api/games/{gameId}", status_code=status.HTTP_200_OK)
-def getGameData(gameId: int):
-    return gameInfos[gameId].getData()
+currentPlayerToken = 0
 
 @app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
 async def doMove(gameId: int, move: Move):
-    global gameObjects
+    global games
     try:
-        gameObjects[gameId].make_move(move.x, move.y)
+        game:Game = games[gameId]
+        game.makeMove(move)
         
         await sendGameData(gameId)
     except GameWonError:
@@ -64,106 +62,87 @@ async def doMove(gameId: int, move: Move):
 
 @app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
 async def reset(gameId: int):
-    global gameObjects
-    gameObjects[gameId].reset()
-    await sendGameData(gameId)
+    global games
+    game:Game = games[gameId]
+    game.resetGame()
 
-@app.post("/api/games")
-async def createGame(info: GameCreateInfo):
-    global currentGameId, gameInfos, players
+@app.post("/api/games/new/find")
+async def findGame(info: PlayerInfo):
+    global matchmaking, players
     
-    if info.ownerToken not in players.keys():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    player = players[info.playerToken]
+    game:Game = await matchmaking.findGameForPlayer(player)
     
-    currentGameId += 1
-    
-    gameInfos[currentGameId] = {
-            "gameId": currentGameId,
-            "gameName": info.gameName
+    return {
+            "waitingForPlayers": game is None,
+            "gameId": game.gameId if game is not None else None
         }
-    gameObjects[currentGameId] = GameLogic()
-    
-    await sendGameLists()
-        
-    return gameInfos[currentGameId]
-    
-@app.post("/api/games/{gameId}/join")
-def joinGame(gameId: int):
-    global gameInfos
-    return gameInfos[gameId]
 
-@app.post("/api/games/{gameId}/leave")
-def leaveGame(gameId: int):
-    return gameId
+@app.post("/api/games/new/friend")
+async def playWithFriend():
+    pass
+
+@app.post("/api/games/{gameId}/leave", status_code=status.HTTP_200_OK)
+def leaveGame(gameId: int, info: PlayerInfo):
+    global games, players
+
+    game:Game = games[gameId]
+    player:Player = players[info.playerToken]
+    game.removePlayer(player)
 
 @app.get("/api/reset")
 def resetBackendServer():
-    global gameInfos, players, currentPlayerId, currentGameId
-    gameInfos = {}
+    global games, matchmaking, players
+    
+    games = {}
     players = {}
-    currentGameId = 0
-    currentPlayerId = 0
+    matchmaking.reset()
     
     return "Backend reset"
-    
-@app.websocket("/api/games/list/ws")
-async def getGamesListWebsocket(ws: WebSocket):
-    global gameInfos, gamesListSockets
-
-    await ws.accept()
-    gamesListSockets.append(ws)
-    
-    try:
-        await ws.send_json(list(gameInfos.values()))
-        while True:
-            await ws.receive_text()
-    except WebSocketDisconnect:
-        pass
-    finally:
-        gamesListSockets.remove(ws)
         
 @app.websocket("/api/games/{gameId}/ws")
 async def getGameDataWebsocket(ws: WebSocket, gameId: int):
-    global gameInfos, gameDataSockets
+    global games, players
 
     await ws.accept()
-    if gameId not in gameDataSockets.keys():
-        gameDataSockets[gameId] = []
-        
-    gameDataSockets[gameId].append(ws)
+    
+    game:Game = games[gameId]
+    game.addDataWs(ws)
     
     try:
-        await ws.send_json(gameObjects[gameId].getData())
+        await game._sendDataToPlayers()
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
         pass
     finally:
-        gameDataSockets[gameId].remove(ws)
-        
-        
-async def sendGameData(gameId: int):
-    global gameDataSockets, gameInfos
+        game.removeDataWs(ws)
+
+@app.websocket("/api/games/new/find/ws")
+async def getWaitingForPlayersWebsocket(ws: WebSocket, gameId: int):
+    global games, players
+
+    await ws.accept()
     
-    for ws in gameDataSockets[gameId]:
-        await ws.send_json(gameObjects[gameId].getData())
+    game:Game = games[gameId]
+    game.addDataWs(ws)
     
-async def sendGameLists():
-    global gamesListSockets, gameInfos
-    
-    for ws in gamesListSockets:
-        await ws.send_json(list(gameInfos.values()))
+    try:
+        await game._sendDataToPlayers()
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        game.removeDataWs(ws)
     
 @app.post("/api/auth/{playerName}")
 def auth(playerName: str):
-    global currentPlayerId, players
+    global players, currentPlayerToken
     
-    #if playerName in players.values():
-    #    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Un giocatore con questo nome sta già giocando")
+    currentPlayerToken += 1
     
-    currentPlayerId += 1
+    players[str(currentPlayerToken)] = Player(playerId=currentPlayerToken, playerName=playerName)
     
-    players[str(currentPlayerId)] = playerName
-    
-    return currentPlayerId
+    return currentPlayerToken
     

@@ -1,8 +1,7 @@
 from pydantic import BaseModel
 
-class GameCreateInfo(BaseModel):
-    gameName: str
-    ownerToken: str
+class PlayerInfo(BaseModel):
+    playerToken: str
 
 class Move(BaseModel):
     x: int
