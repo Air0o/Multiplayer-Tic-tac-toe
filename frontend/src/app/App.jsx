@@ -7,8 +7,8 @@ import LoginPage from '../components/login/LoginPage'
 function App() {
   const [playerToken, setPlayerToken] = useState(null)
   const [playerName, setPlayerName] = useState(null)
-  const [gameId, setGameId] = useState(null)
   const [playerSign, setPlayerSign] = useState(null)
+  const [gameId, setGameId] = useState(null)
 
   const [sessionTerminationReason, setSessionTerminationReason] = useState(null)
 

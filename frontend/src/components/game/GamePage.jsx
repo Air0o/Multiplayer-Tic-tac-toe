@@ -21,8 +21,8 @@ export default function GamePage({ gameId, setGameId, playerToken, playerSign, q
 
     socket.onmessage = (event) => {
       let data = JSON.parse(event.data)
-      
-      if(data.session_terminated){
+
+      if (data.session_terminated) {
         setSessionTerminationReason(data.session_terminated_reason)
         setGameId(null)
         return
@@ -32,7 +32,7 @@ export default function GamePage({ gameId, setGameId, playerToken, playerSign, q
       setCurrentPlayer(data.current_player_sign)
       setFinished(data.finished)
       setResetRequests({ "reset_request_x": data.reset_request_x, "reset_request_o": data.reset_request_o })
-      
+
     }
 
     return () => socket.close()
@@ -40,6 +40,7 @@ export default function GamePage({ gameId, setGameId, playerToken, playerSign, q
 
   const doMove = async (coords) => {
     if (!isCurrentPlayer()) return;
+    if (finished) return;
 
     try {
       const result = await fetch(`/api/games/${gameId}/move`, {
@@ -85,7 +86,7 @@ export default function GamePage({ gameId, setGameId, playerToken, playerSign, q
   const resetRequested = () => resetRequests.reset_request_x || resetRequests.reset_request_o
 
   const hasRequestedReset = () => {
-    switch (playerSign){
+    switch (playerSign) {
       case "X":
         return resetRequests.reset_request_x
       case "O":
@@ -115,7 +116,9 @@ export default function GamePage({ gameId, setGameId, playerToken, playerSign, q
           {resetRequested() ? " 1/2" : ""}
         </button>
 
-        <button className="secondary-button" onClick={quitGame}>Quit</button>
+        <button className="secondary-button" onClick={quitGame}>
+          {isItalian() ? "Esci" : "Quit"}
+        </button>
       </div>
     </div>
   )

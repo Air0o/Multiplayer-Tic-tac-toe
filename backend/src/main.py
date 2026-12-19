@@ -1,11 +1,11 @@
 from fastapi import FastAPI, HTTPException, WebSocketDisconnect, status, Request, WebSocket, websockets
 from fastapi.middleware.cors import CORSMiddleware
-from .models import Move, PlayerInfo
+from .domain.models import Move, PlayerInfo
 from .gameLogic import GameLogic, GameWonError
 from .game import Game
 from .player import Player
 from .matchmaking import Matchmaking
-from .customExceptions import ForeignPlayerException
+from .domain.customExceptions import ForeignPlayerException
 
 from starlette.websockets import WebSocketDisconnected
 
@@ -48,6 +48,25 @@ games = {}
 players = {}
 
 currentPlayerToken = 0
+
+@app.get("/api/dev/dashboard")
+def devDashboard():
+    return {
+        "game count": len(games.keys()),
+        "player count": len(players.keys()),
+    }
+
+
+@app.get("/api/dev/reset")
+def resetBackendServer():
+    global games, matchmaking, players
+    
+    games = {}
+    players = {}
+    matchmaking.reset()
+    
+    return "Backend reset"
+
 
 @app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
 async def doMove(gameId: int, move: Move):
@@ -103,37 +122,12 @@ async def leaveGame(gameId: int):
     game:Game = games[gameId]
     
     await game.end(reason="a player left the game")
+    
+    games.pop(gameId)
 
-@app.get("/api/reset")
-def resetBackendServer():
-    global games, matchmaking, players
-    
-    games = {}
-    players = {}
-    matchmaking.reset()
-    
-    return "Backend reset"
         
 @app.websocket("/api/games/{gameId}/ws")
 async def getGameDataWebsocket(ws: WebSocket, gameId: int):
-    global games, players
-
-    await ws.accept()
-    
-    game:Game = games[gameId]
-    game.addDataWs(ws)
-    
-    try:
-        await game._sendDataToPlayers()
-        while True:
-            await ws.receive_text()
-    except WebSocketDisconnect:
-        pass
-    finally:
-        game.removeDataWs(ws)
-
-@app.websocket("/api/games/new/find/ws")
-async def getMatchmakingWebsocket(ws: WebSocket, gameId: int):
     global games, players
 
     await ws.accept()

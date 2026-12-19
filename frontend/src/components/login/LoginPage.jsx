@@ -31,8 +31,10 @@ export default function LoginPage({ setPlayerToken, setPlayerName }) {
     return <div className="login-page">
         <h1>{isItalian() ? 'Tris' : 'Tic tac toe'}</h1>
         {isItalian() ? "Inserisci il tuo nome:" : "Insert your name:"}
-        <input id="playerName" placeholder="..." />
-        <button className="primary-button" onClick={login}>Login</button>
+        <input id="playerName" placeholder="..." onKeyDown={(event) => event.key == "Enter" ? login() : ""}/>
+        <button className="primary-button" onClick={login}>
+            {isItalian() ? "Gioca" : "Play"}
+        </button>
         {authError === "" ? "" : <p className="login-error">{authError}</p>}
     </div>
 }

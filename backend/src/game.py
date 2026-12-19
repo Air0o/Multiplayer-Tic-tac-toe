@@ -1,7 +1,7 @@
 from .gameLogic import GameLogic
 from .player import Player
-from .models import Move
-from .customExceptions import WrongPlayerException, ForeignPlayerException
+from .domain.models import Move
+from .domain.customExceptions import WrongPlayerException, ForeignPlayerException
 from fastapi import WebSocket
 
 class Game():
@@ -23,22 +23,12 @@ class Game():
         self.sessionTerminated = False
         self.sessionTerminatedReason = ""
         
-    def addPlayer(self, player: Player):
+    def addPlayer(self, player: Player) -> bool:
         if self.playerX is None:
             self.playerX = player
             return True
         elif self.playerO is None:
             self.playerO = player
-            return True
-        else:
-            return False
-                
-    def removePlayer(self, player: Player):
-        if self.playerX == player:
-            self.playerX = None
-            return True
-        elif self.playerO == player:
-            self.playerO = None
             return True
         else:
             return False
@@ -55,17 +45,12 @@ class Game():
             raise ForeignPlayerException()
         
         if self.resetRequestX and self.resetRequestO:
-            self._resetGame()
+            self.gameLogic.reset()
             self.resetRequestX = False
             self.resetRequestO = False
         
         await self._sendDataToPlayers()
             
-        
-    def _resetGame(self):
-        self.gameLogic.reset()
-        self._sendDataToPlayers()
-        
     async def makeMove(self, move:Move):
         
         correctPlayer = (move.player_token == self.playerX.playerId and self.gameLogic.getCurrentPlayerSign() == "X") or \
@@ -97,7 +82,7 @@ class Game():
     def removeDataWs(self, ws:WebSocket):
         self.dataWss.remove(ws)
         
-    def getPlayerSign(self, player: Player):
+    def getPlayerSign(self, player: Player) -> str | None:
         if player == self.playerX:
             return "X"
         elif player == self.playerO:
