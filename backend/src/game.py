@@ -3,6 +3,7 @@ from .player import Player
 from .domain.models import Move
 from .domain.customExceptions import WrongPlayerException, ForeignPlayerException
 from fastapi import WebSocket
+from random import randint
 
 class Game():
     
@@ -24,7 +25,14 @@ class Game():
         self.sessionTerminatedReason = ""
         
     def addPlayer(self, player: Player) -> bool:
-        if self.playerX is None:
+        if self.playerX is None and self.playerO is None:
+            val = randint(0,1)
+            if val == 0:
+                self.playerX = player
+            else:
+                self.playerO = player
+            return True
+        elif self.playerX is None:
             self.playerX = player
             return True
         elif self.playerO is None:
