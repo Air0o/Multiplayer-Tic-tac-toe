@@ -7,7 +7,7 @@ from .player import Player
 from .matchmaking import Matchmaking
 from .domain.customExceptions import ForeignPlayerException
 from starlette.websockets import WebSocketDisconnected
-
+from .utils import getPlayerNames
 app = FastAPI()
 
 allowed_origins = ["http://localhost:80"]
@@ -26,8 +26,9 @@ currentPlayerToken = 0
 @app.get("/api/dev/dashboard")
 def devDashboard():
     return {
-        "game count": len(games.keys()),
-        "player count": len(players.keys()),
+        "game_count": len(games.keys()),
+        "player_count": len(players.keys()),
+        "player_names": getPlayerNames(players.values())
     }
 
 @app.get("/api/dev/reset")
