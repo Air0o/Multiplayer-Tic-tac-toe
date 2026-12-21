@@ -119,13 +119,21 @@ async def getGameDataWebsocket(ws: WebSocket, gameId: int):
     finally:
         game.removeDataWs(ws)
     
-@app.post("/api/auth/{playerName}")
-def auth(playerName: str):
+@app.websocket("/api/auth/{playerName}")
+async def authWebSocket(ws: WebSocket, playerName: str):
     global players, currentPlayerToken
-    
+
+    await ws.accept()
+
     currentPlayerToken += 1
+    token = str(currentPlayerToken)
     
-    players[str(currentPlayerToken)] = Player(playerId=str(currentPlayerToken), playerName=playerName)
-    
-    return str(currentPlayerToken)
+    players[token] = Player(playerId=token, playerName=playerName)
+
+    try:
+        await ws.send_json({"player_token" : token})
+        while True:
+            await ws.receive_text()
+    except (WebSocketDisconnect, WebSocketDisconnected):
+        players.pop(token)
     

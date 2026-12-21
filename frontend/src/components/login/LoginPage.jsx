@@ -1,28 +1,25 @@
-import { useState } from "react"
+import { useState, useRef } from "react"
 
 export default function LoginPage({ setPlayerToken, setPlayerName }) {
 
+    const authWsRef = useRef(false)
     const [authError, setAuthError] = useState("")
 
 
     const login = async () => {
-        try {
-            let playerName = document.getElementById("playerName").value
-            
-            const result = await fetch(`/api/auth/${encodeURIComponent(playerName)}`, { method: "POST" })
-            if (!result.ok) {
-                if(result.status === 409){
-                    data = await result.json()
-                    setAuthError(data.detail)
-                }
-                throw new Error(`Request failed: ${result.status}`)
-            }
+        let playerName = document.getElementById("playerName").value
+        
+        const socket = new WebSocket(`/api/auth/${encodeURIComponent(playerName)}`)
+        authWsRef.current = socket
 
-            setPlayerToken(await result.json())
+        socket.onmessage = (event) => {
+            let data = JSON.parse(event.data)
+            setPlayerToken(data.player_token)
             setPlayerName(playerName)
-        } catch (error) {
-            console.log(error instanceof Error ? error.message : "Request failed")
         }
+
+        socket.onerror = (event) => setAuthError(event)
+
     }
 
     const isItalian = () => navigator.language.toLowerCase().startsWith('it')
