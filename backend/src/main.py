@@ -6,33 +6,9 @@ from .game import Game
 from .player import Player
 from .matchmaking import Matchmaking
 from .domain.customExceptions import ForeignPlayerException
-
 from starlette.websockets import WebSocketDisconnected
 
-import logging
-import time
-
 app = FastAPI()
-
-logger = logging.getLogger("uvicorn")
-
-request_count = 0
-start_time = time.monotonic()
-
-@app.middleware("http")
-async def log_request_rate(request: Request, call_next):
-    global request_count, start_time
-    
-    request_count+=1
-    
-    now = time.monotonic()
-
-    if now - start_time >= 1:
-        logger.info(f"{request_count} req/s")
-        request_count = 0
-        start_time = now
-        
-    return await call_next(request)
 
 allowed_origins = ["http://localhost:80"]
 app.add_middleware(
@@ -43,10 +19,8 @@ app.add_middleware(
 )
 
 matchmaking = Matchmaking()
-
 games = {}
 players = {}
-
 currentPlayerToken = 0
 
 @app.get("/api/dev/dashboard")
@@ -55,7 +29,6 @@ def devDashboard():
         "game count": len(games.keys()),
         "player count": len(players.keys()),
     }
-
 
 @app.get("/api/dev/reset")
 def resetBackendServer():
@@ -67,20 +40,17 @@ def resetBackendServer():
     
     return "Backend reset"
 
-
 @app.post("/api/games/{gameId}/move", status_code=status.HTTP_200_OK)
 async def doMove(gameId: int, move: Move):
     global games
     try:
         game:Game = games[gameId]
         await game.makeMove(move)
-    
     except GameWonError:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The game has already been won")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The game has finished")
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
     
-
 @app.delete("/api/games/{gameId}", status_code=status.HTTP_200_OK)
 async def resetGame(gameId: int, playerInfo: PlayerInfo):
     global games
@@ -90,7 +60,7 @@ async def resetGame(gameId: int, playerInfo: PlayerInfo):
     try:
         await game.playerAskedToReset(player)
     except ForeignPlayerException:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot request to restart a game you are not playing")
 
 @app.websocket("/api/games/find")
 async def findGame(ws: WebSocket, player_token: str):
