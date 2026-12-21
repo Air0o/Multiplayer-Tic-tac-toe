@@ -89,7 +89,7 @@ class Game():
             return "O"
         return None
     
-    async def end(self, reason:str = ""):
+    async def terminateSession(self, reason:str = ""):
         self.sessionTerminatedReason = reason
         self.sessionTerminated = True
         await self._sendDataToPlayers()

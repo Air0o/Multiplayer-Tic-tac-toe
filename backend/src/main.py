@@ -71,10 +71,14 @@ async def findGame(ws: WebSocket, player_token: str):
     player:Player = players[player_token]
     player.setMatchmakingWs(ws)
     game:Game = await matchmaking.findGameForPlayer(player)
-    
+
+    #game is None when the player is waiting for someone else
+    #this way it is added only once per player
     if game is not None:
         games[game.gameId] = game
-    
+
+    #When a player leaves while waiting WebSocketDisconnect is raised
+    #When the game starts Player closes the ws raising WebSocketDisconnected
     try:
         while True:
             await ws.receive_text()
@@ -91,7 +95,7 @@ async def leaveGame(gameId: int):
 
     game:Game = games[gameId]
     
-    await game.end(reason="a player left the game")
+    await game.terminateSession(reason="a player left the game")
     
     games.pop(gameId)
 

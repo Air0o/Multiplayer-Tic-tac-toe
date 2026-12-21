@@ -60,8 +60,6 @@ function App() {
       }
       if (joiningGame) {
         return <WaitingScreen/>
-        
-        
       } else {
         return <MenuPage findGame={findGame} />
       }
