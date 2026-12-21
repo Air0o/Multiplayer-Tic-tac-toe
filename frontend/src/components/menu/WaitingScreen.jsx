@@ -1,9 +1,7 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 
 export default function WaitingScreen() {
     const [time, setTime] = useState(0)
-    const ref = useRef(null)
-
     const isItalian = () => navigator.language.toLowerCase().startsWith('it')
 
     useEffect(() => {
@@ -16,8 +14,14 @@ export default function WaitingScreen() {
         return () => window.clearInterval(interval)
     }, [])
 
-    return <>
-        {isItalian() ? "In attesa di un altro giocatore... " : "Waiting for another player... "}
-        ({time})
-    </>
+    return <div className="status-card waiting-card" role="status">
+        <div className="spinner" aria-hidden="true">
+            <span>X</span>
+            <span>O</span>
+        </div>
+        <p className="eyebrow">{isItalian() ? "Stiamo cercando" : "Finding your match"}</p>
+        <h1>
+            {isItalian() ? "In attesa di un avversario" : "Waiting for an opponent"}  {time}s
+        </h1>
+    </div>
 }

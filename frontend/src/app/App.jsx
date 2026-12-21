@@ -73,16 +73,13 @@ function App() {
     />
   }
 
-  return <>
-    {
-      getPageToDisplay()
-    }
-    <footer>
-      {playerToken == null ? "" : `Player token: ${playerToken}`}
-      <br />
-      {playerName == null ? "" : `Player name: ${playerName}`}
-    </footer>
-  </>
+  return (
+    <main className="app-shell">
+      <div className="ambient-shape ambient-shape-one" aria-hidden="true">×</div>
+      <div className="ambient-shape ambient-shape-two" aria-hidden="true">○</div>
+      {getPageToDisplay()}
+    </main>
+  )
 }
 
 export default App

@@ -9,7 +9,7 @@ export default function LoginPage({ setPlayerToken, setPlayerName }) {
     const login = async () => {
         let playerName = document.getElementById("playerName").value
         
-        const socket = new WebSocket(`/api/auth/${encodeURIComponent(playerName)}`)
+        const socket = new WebSocket(`/api/auth?player_name=${encodeURIComponent(playerName)}`)
         authWsRef.current = socket
 
         socket.onmessage = (event) => {
@@ -26,9 +26,17 @@ export default function LoginPage({ setPlayerToken, setPlayerName }) {
 
 
     return <div className="login-page">
-        <h1>{isItalian() ? 'Tris' : 'Tic tac toe'}</h1>
-        {isItalian() ? "Inserisci il tuo nome:" : "Insert your name:"}
-        <input id="playerName" placeholder="..." onKeyDown={(event) => event.key == "Enter" ? login() : ""}/>
+        <div className="brand-mark" aria-hidden="true">
+            <span>X</span>
+            <span>O</span>
+        </div>
+        <div className="screen-heading">
+            <h1>{isItalian() ? 'Tris' : 'Tic Tac Toe'}</h1>
+        </div>
+        <label className="field-label" htmlFor="playerName">
+            {isItalian() ? "Come ti chiami?" : "What should we call you?"}
+        </label>
+        <input id="playerName" placeholder={isItalian() ? "Il tuo nome" : "Your name"} onKeyDown={(event) => event.key == "Enter" ? login() : ""}/>
         <button className="primary-button" onClick={login}>
             {isItalian() ? "Gioca" : "Play"}
         </button>

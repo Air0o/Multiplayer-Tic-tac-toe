@@ -109,15 +109,19 @@ export default function GamePage({ gameId, setGameId, playerToken, playerName, p
 
   return (
     <div className="game-page">
-      <p className="opponent-status">
-        {isItalian() ? `Avversario: ${otherPlayerName}` : `Opponent: ${otherPlayerName}`}
-      </p>
+      <div className="game-header">
+        <div className="player-chip">
+          <span className="chip-dot own"></span>
+          <span>{isItalian() ? "Tu" : "You"} <strong>{playerSign}</strong></span>
+        </div>
+        <div className="game-versus">VS</div>
+        <div className="player-chip">
+          <span className="chip-dot opponent"></span>
+          <span>{otherPlayerName || (isItalian() ? "Avversario" : "Opponent")}</span>
+        </div>
+      </div>
 
-      <p className="player-status">
-        {isItalian() ? `Tu sei: ${playerSign}` : `You are: ${playerSign}`}
-      </p>
-
-      <p className="player-turn">
+      <p className={`player-turn ${finished ? "finished" : ""}`}>
         {
           finished ? (tied ? (isItalian() ? "Pareggio!" : "It's a draw!") : (isCurrentPlayer() ? (isItalian() ? "Hai vinto!" : "You won!") : (isItalian() ? "Hai perso!" : "You lost!"))) :
             (isCurrentPlayer() ? (isItalian() ? "É il tuo turno" : "Your turn") : (isItalian() ? "Aspetta che l'altro giocatore faccia una mossa..." : `Wait for the other player to make a move...`))
@@ -127,7 +131,7 @@ export default function GamePage({ gameId, setGameId, playerToken, playerName, p
       <Board board={board} doMove={doMove} isCurrentPlayer={isCurrentPlayer} finished={finished}/>
       
       <div className="game-actions">
-        <button className={`reset-button${hasRequestedReset() ? "pressed" : ""}`} onClick={requestReset}>
+        <button className={`reset-button${hasRequestedReset() ? " pressed" : ""}`} onClick={requestReset}>
           {finished ? (isItalian() ? "Gioca ancora" : "Play again") : (isItalian() ? "Rincomincia" : "Restart")}
           {resetRequested() ? " 1/2" : ""}
         </button>

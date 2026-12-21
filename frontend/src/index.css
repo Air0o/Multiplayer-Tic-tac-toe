@@ -5,43 +5,24 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  color: #17324d;
-  background: #eaf3fa;
+  color: #24203a;
+  background: #f7f4ff;
 
-  --text: #17324d;
-  --accent: #2878d0;
-  --accent-hover: #1f63b0;
-  --board-bg: #f7fbff;
-  --board-border: #d3e2ef;
-  --board-shadow: 0 24px 60px rgb(34 78 115 / 14%);
-  --cell-bg: #fff;
-  --cell-hover: #f0f7ff;
-  --cell-border: #dbe8f3;
-  --cell-text: #2878d0;
-  --error: #a52e38;
-  --error-bg: #fff1f1;
-  --error-border: #f0c4c7;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #e4effa;
-    background: #101b29;
-
-    --text: #e4effa;
-    --accent: #5599e8;
-    --accent-hover: #6ca9f0;
-    --board-bg: #1a2a3c;
-    --board-border: #2b4057;
-    --board-shadow: 0 24px 60px rgb(0 0 0 / 28%);
-    --cell-bg: #22364b;
-    --cell-hover: #2a435d;
-    --cell-border: #344d66;
-    --cell-text: #82b8f5;
-    --error: #ffb5b8;
-    --error-bg: #3a2229;
-    --error-border: #694047;
-  }
+  --text: #24203a;
+  --muted: #746e8a;
+  --accent: #7357f5;
+  --accent-hover: #5d43da;
+  --accent-2: #ff7b54;
+  --board-bg: rgb(255 255 255 / 88%);
+  --board-border: rgb(115 87 245 / 16%);
+  --board-shadow: 0 28px 80px rgb(78 57 147 / 18%);
+  --cell-bg: rgb(255 255 255 / 92%);
+  --cell-hover: #f1edff;
+  --cell-border: #ece8fa;
+  --cell-text: #7357f5;
+  --error: #c03c5a;
+  --error-bg: #fff1f5;
+  --error-border: #facad5;
 }
 
 * {
@@ -53,16 +34,9 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 68%), transparent 58%),
-    #eaf3fa;
-}
-
-@media (prefers-color-scheme: dark) {
-  body {
-    background:
-      radial-gradient(ellipse at 50% 0%, rgb(56 85 117 / 28%), transparent 58%),
-      #101b29;
-  }
+    radial-gradient(circle at 12% 18%, rgb(255 188 137 / 62%) 0 5rem, transparent 5.1rem),
+    radial-gradient(circle at 88% 78%, rgb(104 202 181 / 44%) 0 7rem, transparent 7.1rem),
+    linear-gradient(135deg, #fff9ef 0%, #f5f1ff 52%, #eefbfb 100%);
 }
 
 button {

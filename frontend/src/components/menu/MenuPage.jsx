@@ -2,11 +2,18 @@ export default function MenuPage({ findGame }) {
     const isItalian = () => navigator.language.toLowerCase().startsWith('it')
 
     return <div className="menu-page">
-        <h1>{isItalian() ? 'Tris' : 'Tic tac toe'}</h1>
+        <div className="brand-mark small" aria-hidden="true">
+            <span>X</span>
+            <span>O</span>
+        </div>
+        <div className="screen-heading">
+            <p className="eyebrow">{isItalian() ? "Sei pronto?" : "Ready to play?"}</p>
+            <h1>{isItalian() ? 'Scegli la sfida' : 'Choose a match'}</h1>
+        </div>
         <button className="primary-button create-game-button" onClick={findGame}>
-            {isItalian() ? "Trova una partita" : "Find game"}
+            {isItalian() ? "Trova un avversario" : "Find an opponent"}
         </button>
-        {isItalian() ? "oppure" : "or"}
+        <span className="or-divider"><span>{isItalian() ? "oppure" : "or"}</span></span>
         <button className="primary-button create-game-button" onClick={findGame}>
             {isItalian() ? "Gioca con un amico" : "Play with friend"}
         </button>
