@@ -1,3 +1,4 @@
 .github/
 backend/.venv/
 backend/src/__pycache__
+backend/src/domain/__pycache__
