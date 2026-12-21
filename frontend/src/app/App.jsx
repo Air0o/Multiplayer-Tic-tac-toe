@@ -6,12 +6,12 @@ import LoginPage from '../components/login/LoginPage'
 import WaitingScreen from '../components/menu/WaitingScreen'
 
 function App() {
-  const [playerToken, setPlayerToken] = useState(null)
-  const [playerName, setPlayerName] = useState(null)
-  const [playerSign, setPlayerSign] = useState(null)
-  const [gameId, setGameId] = useState(null)
+  const [playerToken, setPlayerToken] = useState("")
+  const [playerName, setPlayerName] = useState("")
+  const [playerSign, setPlayerSign] = useState("")
+  const [gameId, setGameId] = useState("")
 
-  const [sessionTerminationReason, setSessionTerminationReason] = useState(null)
+  const [sessionTerminationReason, setSessionTerminationReason] = useState("")
 
   const [joiningGame, setJoiningGame] = useState(false)
   const matchmakingWsRef = useRef(false)
@@ -48,11 +48,11 @@ function App() {
   }
 
   const getPageToDisplay = () => {
-    if (playerToken == null) {
+    if (playerToken === "") {
       return <LoginPage setPlayerToken={setPlayerToken} setPlayerName={setPlayerName} />
     }
-    if (gameId == null) {
-      if(sessionTerminationReason != null){
+    if (gameId === "") {
+      if(sessionTerminationReason != ""){
         return <>
           The game session was terminated for the following reason: {sessionTerminationReason}
           <button onClick={()=>setSessionTerminationReason(null)}>Ok</button>
@@ -68,6 +68,7 @@ function App() {
       gameId={gameId}
       setGameId={setGameId}
       playerToken={playerToken}
+      playerName={playerName}
       playerSign={playerSign}
       quitGame={quitGame}
       setSessionTerminationReason={setSessionTerminationReason}

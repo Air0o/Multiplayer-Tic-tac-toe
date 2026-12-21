@@ -135,11 +135,20 @@
     box-shadow 160ms ease;
 }
 
-.cell:hover {
+.cell.active:hover {
   transform: translateY(-2px);
   border-color: var(--accent);
   background: var(--cell-hover);
   box-shadow: 0 8px 18px rgb(34 78 115 / 12%);
+}
+
+.cell.inactive {
+  border-color: var(--board-border);
+  background: var(--board-border);
+  color: var(--text);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .cell:focus-visible,
@@ -261,6 +270,7 @@
   position: relative;
 }
 
+.opponent-status,
 .player-status,
 .winner-status {
   margin: 0;

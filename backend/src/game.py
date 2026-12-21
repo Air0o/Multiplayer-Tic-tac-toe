@@ -78,7 +78,8 @@ class Game():
             "reset_request_x": self.resetRequestX,
             "reset_request_o": self.resetRequestO,
             "session_terminated": self.sessionTerminated,
-            "session_terminated_reason": self.sessionTerminatedReason
+            "session_terminated_reason": self.sessionTerminatedReason,
+            "player_names": [self.playerX.playerName, self.playerO.playerName]
         }
         
         for ws in self.dataWss:

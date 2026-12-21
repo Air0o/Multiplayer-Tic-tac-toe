@@ -1,6 +1,6 @@
 import Cell from "./Cell";
 
-export default function Board({ board, doMove }) {
+export default function Board({ board, doMove, isCurrentPlayer, finished }) {
 
     const buildBoard = () => {
         let components = [];
@@ -11,7 +11,10 @@ export default function Board({ board, doMove }) {
                     key={i*3 + j}
                     value={board[i][j]}
                     coords={[i, j]}
-                    onClick={doMove} />
+                    onClick={doMove}
+                    isCurrentPlayer={isCurrentPlayer}
+                    finished={finished}
+                    />
 
                 components.push(cell);
             }
