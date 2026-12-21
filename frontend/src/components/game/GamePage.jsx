@@ -10,6 +10,7 @@ export default function GamePage({ gameId, setGameId, playerToken, playerName, p
   ])
   const [response, setResponse] = useState("")
   const [finished, setFinished] = useState(false)
+  const [tied, setTied] = useState(false)
   const [resetRequests, setResetRequests] = useState({ "reset_request_x": false, "reset_request_o": false })
   const [otherPlayerName, setOtherPlayerName] = useState(null)
 
@@ -25,13 +26,14 @@ export default function GamePage({ gameId, setGameId, playerToken, playerName, p
 
       if (data.session_terminated) {
         setSessionTerminationReason(data.session_terminated_reason)
-        setGameId(null)
+        setGameId("")
         return
       }
 
       setBoard(data.board)
       setCurrentPlayer(data.current_player_sign)
       setFinished(data.finished)
+      setTied(data.tie)
       setResetRequests({ "reset_request_x": data.reset_request_x, "reset_request_o": data.reset_request_o })
 
       let playerNames = data.player_names
@@ -110,16 +112,20 @@ export default function GamePage({ gameId, setGameId, playerToken, playerName, p
       <p className="opponent-status">
         {isItalian() ? `Avversario: ${otherPlayerName}` : `Opponent: ${otherPlayerName}`}
       </p>
+
       <p className="player-status">
         {isItalian() ? `Tu sei: ${playerSign}` : `You are: ${playerSign}`}
       </p>
+
       <p className="player-turn">
         {
-          finished ? (isCurrentPlayer() ? (isItalian() ? "Hai vinto!" : "You won!") : (isItalian() ? "Hai perso!" : "You lost!")) :
+          finished ? (tied ? (isItalian() ? "Pareggio!" : "It's a draw!") : (isCurrentPlayer() ? (isItalian() ? "Hai vinto!" : "You won!") : (isItalian() ? "Hai perso!" : "You lost!"))) :
             (isCurrentPlayer() ? (isItalian() ? "É il tuo turno" : "Your turn") : (isItalian() ? "Aspetta che l'altro giocatore faccia una mossa..." : `Wait for the other player to make a move...`))
         }
       </p>
+
       <Board board={board} doMove={doMove} isCurrentPlayer={isCurrentPlayer} finished={finished}/>
+      
       <div className="game-actions">
         <button className={`reset-button${hasRequestedReset() ? "pressed" : ""}`} onClick={requestReset}>
           {finished ? (isItalian() ? "Gioca ancora" : "Play again") : (isItalian() ? "Rincomincia" : "Restart")}

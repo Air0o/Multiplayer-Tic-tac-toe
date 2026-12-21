@@ -4,6 +4,7 @@ import GamePage from '../components/game/GamePage'
 import MenuPage from '../components/menu/MenuPage'
 import LoginPage from '../components/login/LoginPage'
 import WaitingScreen from '../components/menu/WaitingScreen'
+import SessionTerminatedScreen from '../components/menu/SessionTerminatedScreen'
 
 function App() {
   const [playerToken, setPlayerToken] = useState("")
@@ -33,7 +34,7 @@ function App() {
   }
 
   const quitGame = async () => {
-    if (gameId == null) return;
+    if (gameId === "") return;
 
     try {
       const result = await fetch(`/api/games/${gameId}/leave`, { method: "POST" })
@@ -41,7 +42,7 @@ function App() {
         throw new Error(`Request failed: ${result.status}`)
       }
 
-      setGameId(null)
+      setGameId("")
     } catch (error) {
       console.log(error instanceof Error ? error.message : "Request failed")
     }
@@ -53,10 +54,7 @@ function App() {
     }
     if (gameId === "") {
       if(sessionTerminationReason != ""){
-        return <>
-          The game session was terminated for the following reason: {sessionTerminationReason}
-          <button onClick={()=>setSessionTerminationReason(null)}>Ok</button>
-        </>
+        return <SessionTerminatedScreen sessionTerminatedReason={sessionTerminationReason} setSessionTerminatedReason={setSessionTerminationReason}/>
       }
       if (joiningGame) {
         return <WaitingScreen/>

@@ -25,21 +25,15 @@ class Game():
         self.sessionTerminatedReason = ""
         
     def addPlayer(self, player: Player) -> bool:
-        if self.playerX is None and self.playerO is None:
-            val = randint(0,1)
-            if val == 0:
-                self.playerX = player
-            else:
-                self.playerO = player
-            return True
-        elif self.playerX is None:
+        if self.playerX is None:
             self.playerX = player
-            return True
         elif self.playerO is None:
             self.playerO = player
-            return True
         else:
             return False
+
+        self.shufflePlayers()
+        return True
         
     async def playerAskedToReset(self, player:Player):
         
@@ -58,6 +52,14 @@ class Game():
             self.resetRequestO = False
         
         await self._sendDataToPlayers()
+
+    def shufflePlayers(self):
+        if self.playerX is None or self.playerO is None:
+            return
+
+        val = randint(0,1)
+        if val == 0:
+            self.playerX, self.playerO = self.playerO, self.playerX
             
     async def makeMove(self, move:Move):
         
@@ -75,6 +77,7 @@ class Game():
             "board": self.gameLogic.getBoard(),
             "current_player_sign": self.gameLogic.getCurrentPlayerSign(),
             "finished": self.gameLogic.getFinished(),
+            "tie": self.gameLogic.tied,
             "reset_request_x": self.resetRequestX,
             "reset_request_o": self.resetRequestO,
             "session_terminated": self.sessionTerminated,

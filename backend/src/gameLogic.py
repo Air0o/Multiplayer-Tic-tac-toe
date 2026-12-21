@@ -19,6 +19,7 @@ class GameLogic:
             ]
         self.current_player = "X"
         self.won = False
+        self.tied = False
 
     def check_won(self):
         for row in self.board:
@@ -49,8 +50,8 @@ class GameLogic:
         return False
 
     def make_move(self, x, y):
-        if self.won:
-            raise GameWonError("The game has already been won")
+        if self.won or self.tied:
+            raise GameWonError("The game has already finished")
 
         if not (0 <= x < 3 and 0 <= y < 3):
             raise ValueError("Move coordinates must be between 0 and 2")
@@ -61,6 +62,9 @@ class GameLogic:
         self.board[y][x] = self.current_player
         self.won = self.check_won()
         if not self.won:
+            self.tied = all(cell != " " for row in self.board for cell in row)
+
+        if not self.won and not self.tied:
             self.current_player = "O" if self.current_player == "X" else "X"
 
         return True
@@ -72,7 +76,7 @@ class GameLogic:
         return self.current_player
 
     def getFinished(self):
-        return self.won
+        return self.won or self.tied
 
     def doMove(self, x, y):
         return self.make_move(x, y)
